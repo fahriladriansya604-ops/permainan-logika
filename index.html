@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, maximum-scale=1.0">
+    <title>Logic Code Breaker - Game Asah Otak</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent-blue: #38bdf8;
+            --accent-green: #22c55e;
+            --accent-yellow: #eab308;
+            --accent-red: #ef4444;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border-color: #334155;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 16px;
+            touch-action: manipulation;
+        }
+
+        header {
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            margin-bottom: 6px;
+        }
+
+        h1 {
+            font-size: 1.4rem;
+            color: var(--accent-blue);
+            font-weight: 700;
+        }
+
+        p.subtitle {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .game-container {
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            justify-content: center;
+        }
+
+        /* Board History */
+        .board {
+            width: 100%;
+            max-height: 220px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 8px;
+            background: var(--card-bg);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .guess-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #0f172a;
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .guess-pegs {
+            display: flex;
+            gap: 6px;
+        }
+
+        .peg {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.2);
+        }
+
+        .clues {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: #1e293b;
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Active Guess Input Row */
+        .active-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-bg);
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--accent-blue);
+            width: 100%;
+        }
+
+        .active-pegs {
+            display: flex;
+            gap: 8px;
+        }
+
+        .active-peg {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px dashed var(--text-muted);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* Color Palette Picker */
+        .palette {
+            display: flex;
+            gap: 10px;
+            background: var(--card-bg);
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            justify-content: center;
+            width: 100%;
+        }
+
+        .color-opt {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.1s;
+        }
+
+        .color-opt:active {
+            transform: scale(0.9);
+        }
+
+        .color-opt.selected {
+            border-color: white;
+            transform: scale(1.1);
+            box-shadow: 0 0 10px white;
+        }
+
+        /* Color mapping */
+        .c-red { background-color: #ef4444; }
+        .c-blue { background-color: #3b82f6; }
+        .c-green { background-color: #22c55e; }
+        .c-yellow { background-color: #eab308; }
+        .c-purple { background-color: #a855f7; }
+        .c-orange { background-color: #f97316; }
+
+        .action-bar {
+            width: 100%;
+            max-width: 420px;
+            margin-top: 10px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-main {
+            flex: 1;
+            padding: 12px;
+            font-size: 1rem;
+            font-weight: bold;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+        }
+
+        .btn-main:active {
+            transform: scale(0.98);
+        }
+
+        /* Modal Overlay */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(4px);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 20px;
+            width: 100%;
+            max-width: 360px;
+            text-align: center;
+        }
+
+        .modal-title {
+            font-size: 1.2rem;
+            color: var(--accent-blue);
+            margin-bottom: 12px;
+        }
+
+        .setting-group {
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .setting-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .setting-group select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: #0f172a;
+            border: 1px solid var(--border-color);
+            color: white;
+            font-size: 0.95rem;
+        }
+
+        .guide-box {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            background: #0f172a;
+            padding: 10px;
+            border-radius: 8px;
+            text-align: left;
+            margin-bottom: 14px;
+            line-height: 1.4;
+        }
+
+        .result-score {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--accent-green);
+            margin: 8px 0;
+        }
+
+        footer {
+            margin-top: auto;
+            padding-top: 6px;
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Logic Code Breaker</h1>
+        <p class="subtitle">Tebak Kombinasi Warna Rahasia</p>
+    </header>
+
+    <div class="game-container">
+        <!-- Riwayat Tebakan -->
+        <div class="board" id="board">
+            <div style="text-align:center; color: var(--text-muted); font-size: 0.8rem; padding: 20px;">
+                Riwayat tebakan Anda akan muncul di sini...
+            </div>
+        </div>
+
+        <!-- Baris Input Saat Ini -->
+        <div class="active-row">
+            <span style="font-size: 0.75rem; color: var(--text-muted);">PILIHAN ANDA:</span>
+            <div class="active-pegs" id="active-pegs">
+                <!-- Diisi via JS -->
+            </div>
+        </div>
+
+        <!-- Palet Warna -->
+        <div class="palette" id="palette">
+            <!-- Diisi via JS -->
+        </div>
+    </div>
+
+    <div class="action-bar">
+        <button class="btn-main" id="btn-submit" style="background: linear-gradient(135deg, #0284c7, #0369a1);">Kunci Tebakan</button>
+    </div>
+
+    <footer>
+        Asah logika deduksi dan ketajaman analisis Anda.
+    </footer>
+
+    <!-- Modal Pengaturan & Hasil -->
+    <div class="modal active" id="modal-screen">
+        <div class="modal-content">
+            <h2 class="modal-title" id="modal-title">Pilih Tingkat Kesulitan</h2>
+            
+            <div id="modal-settings">
+                <div class="guide-box">
+                    <strong>Cara Bermain:</strong><br>
+                    • 🟢 <strong>Tepat Posisi & Warna</strong> (Kunci Hijau)<br>
+                    • 🟡 <strong>Warna Benar, Salah Posisi</strong> (Kunci Kuning)<br>
+                    Analisis petunjuk untuk memecahkan kode rahasia sebelum kesempatan habis!
+                </div>
+                <div class="setting-group">
+                    <label for="select-difficulty">Tingkat Kesulitan (Level):</label>
+                    <select id="select-difficulty">
+                        <option value="low">Low (3 Slot, 4 Pilihan Warna, 8 Kesempatan)</option>
+                        <option value="medium" selected>Medium (4 Slot, 5 Pilihan Warna, 8 Kesempatan)</option>
+                        <option value="high">High (4 Slot, 6 Pilihan Warna, 6 Kesempatan)</option>
+                    </select>
+                </div>
+                <button class="btn-main" id="btn-start">Mulai Game</button>
+            </div>
+
+            <div id="modal-results" style="display: none;">
+                <p id="result-status-text">Sesi Selesai!</p>
+                <div class="result-score" id="result-code-reveal">🔴🔵🟢🟡</div>
+                <div class="guide-box" id="result-detail" style="text-align: center;">
+                    Detail hasil permainan Anda.
+                </div>
+                <button class="btn-main" id="btn-restart">Main Lagi</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Konfigurasi Level
+        const DIFFICULTIES = {
+            low: { slots: 3, colors: 4, maxAttempts: 8 },
+            medium: { slots: 4, colors: 5, maxAttempts: 8 },
+            high: { slots: 4, colors: 6, maxAttempts: 6 }
+        };
+
+        const COLOR_CLASSES = ['c-red', 'c-blue', 'c-green', 'c-yellow', 'c-purple', 'c-orange'];
+        
+        let currentDiff = 'medium';
+        let config = DIFFICULTIES[currentDiff];
+        let secretCode = [];
+        let currentGuess = [];
+        let attemptsLeft = 0;
+        let selectedColorIndex = 0;
+        let gameHistory = [];
+
+        // DOM Elements
+        const board = document.getElementById('board');
+        const activePegsContainer = document.getElementById('active-pegs');
+        const paletteContainer = document.getElementById('palette');
+        const btnSubmit = document.getElementById('btn-submit');
+        const modalScreen = document.getElementById('modal-screen');
+        const modalSettings = document.getElementById('modal-settings');
+        const modalResults = document.getElementById('modal-results');
+        const modalTitle = document.getElementById('modal-title');
+        const btnStart = document.getElementById('btn-start');
+        const btnRestart = document.getElementById('btn-restart');
+        const selectDifficulty = document.getElementById('select-difficulty');
+
+        btnStart.addEventListener('click', () => {
+            currentDiff = selectDifficulty.value;
+            config = DIFFICULTIES[currentDiff];
+            modalScreen.classList.remove('active');
+            initGame();
+        });
+
+        btnRestart.addEventListener('click', () => {
+            modalTitle.textContent = "Pilih Tingkat Kesulitan";
+            modalSettings.style.display = "block";
+            modalResults.style.display = "none";
+        });
+
+        function initGame() {
+            // Generate secret code
+            secretCode = [];
+            for (let i = 0; i < config.slots; i++) {
+                secretCode.push(Math.floor(Math.random() * config.colors));
+            }
+
+            attemptsLeft = config.maxAttempts;
+            currentGuess = new Array(config.slots).fill(0);
+            gameHistory = [];
+
+            renderPalette();
+            renderActiveRow();
+            renderBoard();
+        }
+
+        function renderPalette() {
+            paletteContainer.innerHTML = '';
+            for (let i = 0; i < config.colors; i++) {
+                const opt = document.createElement('div');
+                opt.className = `color-opt ${COLOR_CLASSES[i]} ${i === selectedColorIndex ? 'selected' : ''}`;
+                opt.addEventListener('click', () => {
+                    selectedColorIndex = i;
+                    document.querySelectorAll('.color-opt').forEach(el => el.classList.remove('selected'));
+                    opt.classList.add('selected');
+                });
+                paletteContainer.appendChild(opt);
+            }
+        }
+
+        function renderActiveRow() {
+            activePegsContainer.innerHTML = '';
+            for (let i = 0; i < config.slots; i++) {
+                const peg = document.createElement('div');
+                peg.className = `active-peg ${COLOR_CLASSES[currentGuess[i]]}`;
+                const idx = i;
+                peg.addEventListener('click', () => {
+                    currentGuess[idx] = selectedColorIndex;
+                    peg.className = `active-peg ${COLOR_CLASSES[currentGuess[idx]]}`;
+                });
+                activePegsContainer.appendChild(peg);
+            }
+        }
+
+        function renderBoard() {
+            if (gameHistory.length === 0) {
+                board.innerHTML = `<div style="text-align:center; color: var(--text-muted); font-size: 0.8rem; padding: 20px;">Sisa Kesempatan: ${attemptsLeft} kali tebakan. Ayo mulai!</div>`;
+                return;
+            }
+
+            board.innerHTML = '';
+            gameHistory.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'guess-row';
+
+                const pegsDiv = document.createElement('div');
+                pegsDiv.className = 'guess-pegs';
+                item.guess.forEach(colorIdx => {
+                    const p = document.createElement('div');
+                    p.className = `peg ${COLOR_CLASSES[colorIdx]}`;
+                    pegsDiv.appendChild(p);
+                });
+
+                const clueDiv = document.createElement('div');
+                clueDiv.className = 'clues';
+                clueDiv.innerHTML = `🟢 ${item.exact} | 🟡 ${item.near}`;
+
+                row.appendChild(pegsDiv);
+                row.appendChild(clueDiv);
+                board.appendChild(row);
+            });
+            board.scrollTop = board.scrollHeight;
+        }
+
+        btnSubmit.addEventListener('click', () => {
+            // Evaluasi tebakan (Bulls & Cows logic)
+            let exactMatches = 0;
+            let nearMatches = 0;
+
+            let secretCopy = [...secretCode];
+            let guessCopy = [...currentGuess];
+
+            // Cek Tepat Posisi (Exact / Bulls - 🟢)
+            for (let i = 0; i < config.slots; i++) {
+                if (guessCopy[i] === secretCopy[i]) {
+                    exactMatches++;
+                    guessCopy[i] = null;
+                    secretCopy[i] = null;
+                }
+            }
+
+            // Cek Salah Posisi (Near / Cows - 🟡)
+            for (let i = 0; i < config.slots; i++) {
+                if (guessCopy[i] !== null) {
+                    let foundIdx = secretCopy.indexOf(guessCopy[i]);
+                    if (foundIdx !== -1) {
+                        nearMatches++;
+                        secretCopy[foundIdx] = null;
+                    }
+                }
+            }
+
+            gameHistory.push({
+                guess: [...currentGuess],
+                exact: exactMatches,
+                near: nearMatches
+            });
+
+            attemptsLeft--;
+
+            if (exactMatches === config.slots) {
+                // Menang
+                endGame(true);
+            } else if (attemptsLeft <= 0) {
+                // Kalah
+                endGame(false);
+            } else {
+                renderBoard();
+            }
+        });
+
+        function endGame(isWin) {
+            modalTitle.textContent = isWin ? "Luar Biasa! Berhasil Memecahkan Kode 🎉" : "Kesempatan Habis! Coba Lagi ❌";
+            document.getElementById('result-status-text').textContent = isWin ? "Anda Berhasil Menganalisis Kode:" : "Kode Rahasia yang Benar:";
+            
+            let revealHTML = '';
+            secretCode.forEach(c => {
+                revealHTML += `<span style="display:inline-block; width:28px; height:28px; border-radius:50%; margin:0 4px; vertical-align:middle;" class="${COLOR_CLASSES[c]}"></span>`;
+            });
+            document.getElementById('result-code-reveal').innerHTML = revealHTML;
+
+            document.getElementById('result-detail').innerHTML = isWin 
+                ? `Berhasil memecahkan teka-teki dalam ${config.maxAttempts - attemptsLeft} kali tebakan!` 
+                : `Analisis Anda belum tepat. Asah terus pola logika deduksi Anda!`;
+
+            modalSettings.style.display = "none";
+            modalResults.style.display = "block";
+            modalScreen.classList.add('active');
+        }
+    </script>
+</body>
+  </html>
